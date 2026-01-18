@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mi Plan Odisea</title>
+  <meta name="description" content="Mapa de viaje personal para metas profesionales - Mi Plan Odisea" />
+  <style>
+    :root{
+      --azul:#0A6FFF;
+      --naranja:#FF7A18;
+      --verde:#17A589;
+      --bg:#F2FAFF;
+      --card:#ffffffcc;
+      --muted:#6b7280;
+      --glass: rgba(255,255,255,0.85);
+      --shadow: 0 6px 18px rgba(16,24,40,0.08);
+      --accent-gradient: linear-gradient(90deg,var(--azul),var(--verde));
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background: linear-gradient(180deg,var(--bg),#fff);
+      color:#0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:18px;
+    }
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    h1{margin:0;font-size:1.6rem;color:var(--azul);display:flex;gap:10px;align-items:center}
+    .logo {width:42px;height:42px;background:var(--accent-gradient);border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;box-shadow:var(--shadow)}
+    .controls{display:flex;gap:8px;align-items:center}
+    button, .btn {
+      cursor:pointer;
+      border:0;
+      padding:8px 12px;
+      border-radius:10px;
+      font-weight:600;
+      box-shadow:var(--shadow);
+    }
+    .btn-primary{background:var(--azul);color:#fff}
+    .btn-accent{background:var(--naranja);color:#fff}
+    .btn-green{background:var(--verde);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid #e6eefc;color:var(--azul)}
+    main{display:flex;gap:18px;align-items:flex-start}
+    /* Left: map */
+    .map-card{
+      flex:1;
+      background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="%23F2FAFF"/><stop offset="1" stop-color="%23FFFFFF"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/></svg>') center/cover no-repeat;
+      border-radius:16px;padding:20px;box-shadow:var(--shadow);
+      min-height:520px;position:relative;
+    }
+    .path{
+      position:absolute;left:40px;right:40px;top:90px;height:340px;
+      background:linear-gradient(90deg, rgba(10,111,255,0.06), rgba(23,165,137,0.03));
+      border-radius:20px;padding:20px;
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .pin{
+      width:160px;height:220px;background:var(--card);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(10,111,255,0.08);
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .pin:hover{transform:translateY(-6px)}
+    .pin svg{width:48px;height:48px}
+    .pin .label{font-weight:700;color:#0f172a;margin-top:4px}
+    .pin small{color:var(--muted)}
+    .pin-pin{width:44px;height:44px;border-radius:999px;background:var(--azul);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:0 8px 18px rgba(10,111,255,0.18)}
+    /* Right: sidepanel */
+    .side{
+      width:360px;background:var(--glass);border-radius:14px;padding:16px;box-shadow:var(--shadow);height:520px;overflow:auto;
+    }
+    .progress{margin-top:6px;margin-bottom:14px}
+    .progress .bar{background:#e6eefc;border-radius:999px;height:14px;overflow:hidden}
+    .progress .bar > i{display:block;height:14px;background:linear-gradient(90deg,var(--azul),var(--verde));width:0%}
+    .dest-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .dest-card{background:#fff;padding:10px;border-radius:10px;display:flex;align-items:center;gap:8px;border-left:6px solid transparent}
+    .dest-card.short{border-left-color:var(--azul)}
+    .dest-card.mid{border-left-color:var(--naranja)}
+    .dest-card.long{border-left-color:var(--verde)}
+    .dest-card .meta{flex:1}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+    .chip{background:#f3f6ff;padding:6px 8px;border-radius:999px;font-size:.85rem}
+    footer{margin-top:18px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+    /* Modal */
+    .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:60}
+    .modal{background:#fff;border-radius:12px;padding:18px;max-width:900px;width:100%;box-shadow:0 20px 40px rgba(16,24,40,0.35);max-height:90vh;overflow:auto}
+    .grid-3{display:grid;grid-template-columns:1fr 320px;gap:12px}
+    label{display:block;font-size:.85rem;margin-bottom:6px;color:var(--muted)}
+    input[type="text"], textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid #eef4ff}
+    textarea{min-height:100px;resize:vertical}
+    .feedback-list{max-height:220px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:8px}
+    .feedback{background:#f8fafc;padding:8px;border-radius:8px;border-left:4px solid #e8eefc}
+    .small{font-size:.85rem;color:var(--muted)}
+    .hint{font-size:.82rem;color:#7b8794}
+    .role-toggle{display:flex;gap:6px;align-items:center}
+    .save-note{font-size:.9rem;color:#0b6cff;font-weight:600}
+    .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:white;padding:10px 14px;border-radius:8px;box-shadow:var(--shadow)}
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#fff8f2;color:var(--naranja);font-weight:700;border:1px solid rgba(255,122,24,0.12)}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="logo">MO</div>
+      <h1>Mi Plan Odisea <small style="font-size:.7rem;color:var(--muted);margin-left:6px">Tu mapa de desarrollo profesional</small></h1>
+    </div>
+
+    <div class="controls">
+      <div class="role-toggle small" title="Cambia el rol para dar feedback">
+        <label class="small" style="margin-right:6px">Rol:</label>
+        <select id="roleSelect" aria-label="Seleccionar rol">
+          <option value="employee">Empleado</option>
+          <option value="supervisor">Supervisor</option>
+        </select>
+      </div>
+      <button class="btn btn-ghost" id="authBtn">Autenticación (huella)</button>
+      <button class="btn btn-primary" id="saveBtn">Guardar</button>
+      <button class="btn btn-accent" id="exportBtn">Exportar PDF</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="map-card" aria-label="Mapa Tablero">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div>
+          <div style="font-weight:700;font-size:1.1rem">Tu Ruta de Exploración</div>
+          <div class="small hint">Define metas a 6 meses, 2 años y 5 años. Agrega mochila, identifica obstáculos y pide feedback.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="badge">Aventura</div>
+        </div>
+      </div>
+
+      <div class="path" role="list" aria-label="ruta de destinos">
+        <div class="pin" data-type="short" tabindex="0" role="listitem">
+          <div class="pin-pin">1</div>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
+            <path d="M12 2C8.686 2 6 4.686 6 8c0 5.25 6 12 6 12s6-6.75 6-12c0-3.314-2.686-6-6-6z" fill="#0A6FFF" opacity="0.15"/>
+            <path d="M12 2C8.686 2 6 4.686 6 8c0 5.25 6 12 6 12s6-6.75 6-12c0-3.314-2.686-6-6-6z" stroke="#0A6FFF" stroke-width="1.2" fill="none"/>
+            <circle cx="12" cy="8" r="2.2" fill="#0A6FFF"/>
+          </svg>
+          <div class="label">Destino cercano</div>
+          <small>6 meses</small>
+        </div>
+
+        <div class="pin" data-type="mid" tabindex="0" role="listitem">
+          <div class="pin-pin" style="background:var(--naranja)">2</div>
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2C8.686 2 6 4.686 6 8c0 5.25 6 12 6 12s6-6.75 6-12c0-3.314-2.686-6-6-6z" fill="#FF7A18" opacity="0.12"/>
+            <path d="M12 2C8.686 2 6 4.686 6 8c0 5.25 6 12 6 12s6-6.75 6-12c0-3.314-2.686-6-6-6z" stroke="#FF7A18" stroke-width="1.2" fill="none"/>
+            <circle cx="12" cy="8" r="2.2" fill="#FF7A18"/>
+          </svg>
+          <div class="label">Destino intermedio</div>
+          <small>2 años</small>
+        </div>
+
+        <div class="pin" data-type="long" tabindex="0" role="listitem">
+          <div class="pin-pin" style="background:var(--verde)">3</div>
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 2C8.686 2 6 4.686 6 8c0 5.25 6 12 6 12s6-6.75 6-12c0-3.314-2.686-6-6-6z" fill="#17A589" opacity="0.12"/>
+            <path d="M12 2C8.686 2 6 4.686 6 8c0 5.25 6 12 6 12s6-6.75 6-12c0-3.314-2.686-6-6-6z" stroke="#17A589" stroke-width="1.2" fill="none"/>
+            <circle cx="12" cy="8" r="2.2" fill="#17A589"/>
+          </svg>
+          <div class="label">Destino lejano</div>
+          <small>5 años</small>
+        </div>
+      </div>
+
+      <div style="position:absolute;left:28px;bottom:22px;right:28px;display:flex;justify-content:space-between;align-items:center">
+        <div class="small">Consejo: Haz clic en un pin para editar la meta y pedir feedback. ¡Hazlo divertido!</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-primary" id="viewItinerary">Ver Itinerario</button>
+          <button class="btn" id="resetBtn" title="Reset demo">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side" aria-label="Panel lateral">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:800">Panel de control</div>
+          <div class="small hint">Progreso y acciones rápidas</div>
+        </div>
+        <div class="small">Usuario: <strong id="userName">Anónimo</strong></div>
+      </div>
+
+      <div class="progress" aria-hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div class="small">Progreso</div><div class="small" id="progressText">0 / 3</div>
+        </div>
+        <div class="bar"><i id="progressBar"></i></div>
+      </div>
+
+      <div class="dest-list" id="destList" aria-live="polite">
+        <!-- Cards injected by JS -->
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="small">Exportar / Compartir</div>
+          <div class="small"><button class="btn" id="copyShare">Copiar enlace</button></div>
+        </div>
+        <div class="chips" style="margin-top:8px">
+          <div class="chip">PNG</div>
+          <div class="chip">PDF</div>
+          <div class="chip">Compartir</div>
+        </div>
+      </div>
+
+      <footer>
+        <div class="small">Evaluaciones automáticas</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-green" id="runEval">Ejecutar ahora</button>
+          <button class="btn" id="toggleAutoEval">Auto: On</button>
+        </div>
+      </footer>
+    </aside>
+  </main>
+
+  <!-- Modal -->
+  <div class="modal-back" id="modalBack" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document" id="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div id="modalTitle" style="font-weight:800">Editar destino</div>
+          <div class="small hint" id="modalSub">Define tu meta, mochila y obstáculos.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn" id="deleteDest" title="Eliminar destino">Eliminar</button>
+          <button class="btn btn-ghost" id="closeModal">Cerrar</button>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:12px">
+        <div>
+          <label>Título de la meta</label>
+          <input type="text" id="destTitle" placeholder="Ej: Liderar proyecto X en mi área" />
+          <label style="margin-top:10px">Descripción</label>
+          <textarea id="destDesc" placeholder="Describe en qué consiste la meta y por qué es importante"></textarea>
+
+          <div style="margin-top:10px">
+            <label>Mochila (habilidades y recursos)</label>
+            <div class="chips" id="backpackChips">
+              <!-- chips -->
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input type="text" id="customBackpack" placeholder="Agregar recurso personalizado" />
+              <button class="btn btn-primary" id="addBackpack">Agregar</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Obstáculos</label>
+            <textarea id="destObstacles" placeholder="Lista de obstáculos, uno por línea"></textarea>
+          </div>
+
+        </div>
+
+        <aside style="width:320px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <label>Feedback (solo supervisores pueden publicar)</label>
+              <div class="small hint" id="feedbackHint">Sé constructivo y claro.</div>
+            </div>
+            <div class="small" id="destTypeBadge">Tipo</div>
+          </div>
+
+          <div class="feedback-list" id="feedbackList">
+            <!-- feedbacks -->
+          </div>
+
+          <div style="margin-top:8px">
+            <textarea id="feedbackInput" placeholder="Escribe feedback..."></textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn btn-accent" id="addFeedback">Enviar feedback</button>
+              <button class="btn" id="clearFeedback">Limpiar</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label>Estado</label>
+            <select id="destStatus">
+              <option value="active">Activo</option>
+              <option value="onhold">En espera</option>
+              <option value="done">Completado</option>
+            </select>
+            <div class="small hint" style="margin-top:8px">Fecha objetivo</div>
+            <input type="date" id="targetDate" style="margin-top:6px" />
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+            <button class="btn" id="cancelModal">Cancelar</button>
+            <button class="btn btn-primary" id="saveModal">Guardar meta</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- Itinerary modal -->
+  <div class="modal-back" id="itModalBack" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:800">Itinerario de viaje</div>
+          <div class="small hint">Resumen visual de tus 3 destinos</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="itClose">Cerrar</button>
+          <button class="btn btn-primary" id="itExport">Exportar imagen</button>
+        </div>
+      </div>
+
+      <div id="itContent" style="margin-top:12px;display:flex;gap:12px;flex-direction:column">
+        <!-- Cards generated -->
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" style="display:none"></div>
+
+  <!-- Dependencies (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+  (function(){
+    // APP STATE
+    const STORAGE_KEY = 'miPlanOdisea_v1';
+    const defaultBackpack = [
+      "Resolución de problemas",
+      "Trabajo en equipo",
+      "Pensamiento crítico",
+      "Toma de decisiones"
+    ];
+
+    // Initial data structure
+    let plan = {
+      user: { name: 'Anónimo', id: null, webauthn: null },
+      destinations: [
+        { id: 'short', type: 'short', title: '', description:'', backpack: [], obstacles: [], feedback: [], status: 'active', targetDate: '' },
+        { id: 'mid', type: 'mid', title: '', description:'', backpack: [], obstacles: [], feedback: [], status: 'active', targetDate: '' },
+        { id: 'long', type: 'long', title: '', description:'', backpack: [], obstacles: [], feedback: [], status: 'active', targetDate: '' }
+      ],
+      evaluations: []
+    };
+
+    // Load from hash or storage
+    function loadFromHashOrStorage(){
+      const hash = location.hash.slice(1);
+      if(hash.startsWith('plan=')){
+        try {
+          const decoded = decodeURIComponent(atob(hash.slice(5)));
+          const obj = JSON.parse(decoded);
+          plan = obj;
+          saveLocal();
+          toast('Plan importado desde enlace');
+          return;
+        } catch(e){ console.warn('No importable hash', e)}
+      }
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        try{ plan = JSON.parse(raw) } catch(e){ console.error(e) }
+      }
+    }
+
+    function saveLocal(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(plan)); renderAll(); }
+
+    // UI references
+    const destListEl = document.getElementById('destList');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const roleSelect = document.getElementById('roleSelect');
+    const saveBtn = document.getElementById('saveBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const copyShare = document.getElementById('copyShare');
+    const viewItinerary = document.getElementById('viewItinerary');
+    const modalBack = document.getElementById('modalBack');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSub = document.getElementById('modalSub');
+    const destTitle = document.getElementById('destTitle');
+    const destDesc = document.getElementById('destDesc');
+    const backpackChips = document.getElementById('backpackChips');
+    const customBackpack = document.getElementById('customBackpack');
+    const addBackpackBtn = document.getElementById('addBackpack');
+    const destObstacles = document.getElementById('destObstacles');
+    const feedbackList = document.getElementById('feedbackList');
+    const feedbackInput = document.getElementById('feedbackInput');
+    const addFeedbackBtn = document.getElementById('addFeedback');
+    const destTypeBadge = document.getElementById('destTypeBadge');
+    const destStatus = document.getElementById('destStatus');
+    const targetDate = document.getElementById('targetDate');
+    const deleteDestBtn = document.getElementById('deleteDest');
+    const closeModalBtn = document.getElementById('closeModal');
+    const saveModalBtn = document.getElementById('saveModal');
+    const cancelModalBtn = document.getElementById('cancelModal');
+    const itModalBack = document.getElementById('itModalBack');
+    const itContent = document.getElementById('itContent');
+    const itClose = document.getElementById('itClose');
+    const itExport = document.getElementById('itExport');
+    const runEval = document.getElementById('runEval');
+    const toggleAutoEval = document.getElementById('toggleAutoEval');
+    const resetBtn = document.getElementById('resetBtn');
+    const authBtn = document.getElementById('authBtn');
+    const userNameEl = document.getElementById('userName');
+    const toastEl = document.getElementById('toast');
+
+    let currentEditing = null;
+    let autoEval = true;
+    let autoEvalInterval = null;
+
+    // UTIL
+    function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+    function toast(msg, t=2600){ toastEl.textContent = msg; toastEl.style.display='block'; setTimeout(()=>toastEl.style.display='none', t) }
+
+    // Render functions
+    function renderAll(){
+      // user
+      userNameEl.textContent = plan.user.name || 'Anónimo';
+      // progress
+      const completed = plan.destinations.filter(d=>d.title && d.title.trim().length>0).length;
+      const pct = Math.round((completed/3)*100);
+      progressBar.style.width = pct + '%';
+      progressText.textContent = completed + ' / 3';
+
+      // dest list
+      destListEl.innerHTML = '';
+      plan.destinations.forEach(d => {
+        const card = document.createElement('div');
+        card.className = 'dest-card ' + (d.type === 'short' ? 'short' : d.type === 'mid' ? 'mid' : 'long');
+        card.tabIndex = 0;
+        card.innerHTML = `
+          <div style="width:48px;display:flex;flex-direction:column;align-items:center;gap:6px">
+            <div style="width:36px;height:36px;border-radius:999px;background:${d.type==='short'?getComputedStyle(document.documentElement).getPropertyValue('--azul').trim(): d.type==='mid'?getComputedStyle(document.documentElement).getPropertyValue('--naranja').trim():getComputedStyle(document.documentElement).getPropertyValue('--verde').trim() };color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">${d.type==='short'?1:d.type==='mid'?2:3}</div>
+          </div>
+          <div class="meta">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:700">${d.title || '(sin definir)'}</div>
+              <div class="small">${d.status}</div>
+            </div>
+            <div class="small hint">${d.description ? (d.description.slice(0,90) + (d.description.length>90?'…':'')) : 'Añade una descripción'}</div>
+            <div class="chips" style="margin-top:8px">
+              ${d.backpack.map(b=>`<div class="chip">${escapeHtml(b)}</div>`).join('')}
+            </div>
+          </div>
+        `;
+        card.addEventListener('click', ()=> openModal(d.id));
+        destListEl.appendChild(card);
+      });
+    }
+
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+    // Modal interactions
+    function openModal(id){
+      currentEditing = plan.destinations.find(x=>x.id===id);
+      if(!currentEditing) return;
+      modalBack.style.display='flex';
+      modalBack.setAttribute('aria-hidden','false');
+      modalTitle.textContent = currentEditing.type === 'short' ? 'Destino cercano (6 meses)' : currentEditing.type === 'mid' ? 'Destino intermedio (2 años)' : 'Destino lejano (5 años)';
+      destTypeBadge.textContent = currentEditing.type.toUpperCase();
+      destTitle.value = currentEditing.title || '';
+      destDesc.value = currentEditing.description || '';
+      destObstacles.value = (currentEditing.obstacles || []).join('\n');
+      destStatus.value = currentEditing.status || 'active';
+      targetDate.value = currentEditing.targetDate || '';
+      renderBackpackChips();
+      renderFeedback();
+    }
+
+    function closeModal(){
+      modalBack.style.display='none';
+      modalBack.setAttribute('aria-hidden','true');
+      currentEditing = null;
+    }
+
+    function renderBackpackChips(){
+      backpackChips.innerHTML = '';
+      const pool = Array.from(new Set([...defaultBackpack, ...(plan.backpack || []), ...currentEditing.backpack]));
+      pool.forEach(b=>{
+        const btn = document.createElement('button');
+        btn.className='chip';
+        const active = currentEditing.backpack.includes(b);
+        btn.style.background = active ? 'linear-gradient(90deg,var(--azul),var(--naranja))' : '';
+        btn.style.color = active ? '#fff' : '';
+        btn.textContent = b;
+        btn.addEventListener('click', ()=> {
+          if(currentEditing.backpack.includes(b)){
+            currentEditing.backpack = currentEditing.backpack.filter(x=>x!==b);
+          } else {
+            currentEditing.backpack.push(b);
+          }
+          renderBackpackChips();
+        });
+        backpackChips.appendChild(btn);
+      });
+    }
+
+    addBackpackBtn.addEventListener('click', ()=>{
+      const v = customBackpack.value && customBackpack.value.trim();
+      if(!v) return;
+      if(!currentEditing) {
+        // add to global pool
+        plan.backpack = plan.backpack || [];
+        plan.backpack.push(v);
+      } else {
+        if(!currentEditing.backpack.includes(v)) currentEditing.backpack.push(v);
+      }
+      customBackpack.value = '';
+      renderBackpackChips();
+    });
+
+    function renderFeedback(){
+      feedbackList.innerHTML = '';
+      (currentEditing.feedback || []).forEach(f=>{
+        const div = document.createElement('div');
+        div.className='feedback';
+        div.innerHTML = `<div style="font-weight:700">${escapeHtml(f.author || 'Supervisor')}</div><div class="small">${(new Date(f.date)).toLocaleString()}</div><div style="margin-top:6px">${escapeHtml(f.comment)}</div>`;
+        feedbackList.appendChild(div);
+      });
+    }
+
+    addFeedbackBtn.addEventListener('click', ()=>{
+      const role = roleSelect.value;
+      if(role !== 'supervisor'){
+        toast('Solo supervisores pueden enviar feedback (puedes cambiar el rol arriba).');
+        return;
+      }
+      const txt = feedbackInput.value && feedbackInput.value.trim();
+      if(!txt) return;
+      currentEditing.feedback = currentEditing.feedback || [];
+      currentEditing.feedback.push({ author: plan.user.name || 'Supervisor', comment: txt, date: new Date().toISOString() });
+      feedbackInput.value = '';
+      renderFeedback();
+      saveLocal();
+    });
+
+    saveModalBtn.addEventListener('click', ()=>{
+      currentEditing.title = destTitle.value;
+      currentEditing.description = destDesc.value;
+      currentEditing.obstacles = destObstacles.value.split('\n').map(s=>s.trim()).filter(Boolean);
+      currentEditing.status = destStatus.value;
+      currentEditing.targetDate = targetDate.value;
+      closeModal();
+      saveLocal();
+      toast('Meta guardada');
+    });
+
+    deleteDestBtn.addEventListener('click', ()=>{
+      if(!confirm('¿Eliminar esta meta? Se borrará su contenido (no se puede deshacer).')) return;
+      currentEditing.title = '';
+      currentEditing.description = '';
+      currentEditing.backpack = [];
+      currentEditing.obstacles = [];
+      currentEditing.feedback = [];
+      closeModal();
+      saveLocal();
+    });
+
+    closeModalBtn.addEventListener('click', closeModal);
+    cancelModalBtn.addEventListener('click', closeModal);
+
+    // Itinerary
+    viewItinerary.addEventListener('click', ()=> {
+      itModalBack.style.display='flex'; itModalBack.setAttribute('aria-hidden','false');
+      renderItinerary();
+    });
+    itClose.addEventListener('click', ()=>{ itModalBack.style.display='none'; itModalBack.setAttribute('aria-hidden','true') });
+
+    function renderItinerary(){
+      itContent.innerHTML = '';
+      plan.destinations.forEach(d=>{
+        const card = document.createElement('div');
+        card.style.display='flex';
+        card.style.gap='12px';
+        card.style.alignItems='flex-start';
+        card.style.background='#fff';
+        card.style.padding='12px';
+        card.style.borderRadius='10px';
+        card.style.boxShadow='0 10px 20px rgba(10,20,60,0.04)';
+        card.innerHTML = `
+          <div style="width:80px;display:flex;flex-direction:column;align-items:center;gap:6px">
+            <div style="width:56px;height:56px;border-radius:12px;background:${d.type==='short'?getComputedStyle(document.documentElement).getPropertyValue('--azul').trim(): d.type==='mid'?getComputedStyle(document.documentElement).getPropertyValue('--naranja').trim():getComputedStyle(document.documentElement).getPropertyValue('--verde').trim() };color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.1rem">${d.type==='short'?1:d.type==='mid'?2:3}</div>
+            <div class="small">${d.type==='short'?'6m':d.type==='mid'?'2a':'5a'}</div>
+          </div>
+          <div style="flex:1">
+            <div style="font-weight:800">${d.title || '(sin definir)'}</div>
+            <div class="small hint" style="margin-top:6px">${d.description || ''}</div>
+            <div style="margin-top:8px" class="chips">${d.backpack.map(b=>`<span class="chip">${escapeHtml(b)}</span>`).join('')}</div>
+            <div style="margin-top:8px" class="small"><strong>Obstáculos:</strong> ${escapeHtml((d.obstacles||[]).join(', ')||'—')}</div>
+            <div style="margin-top:8px" class="small"><strong>Feedback:</strong> ${ (d.feedback||[]).length } entradas</div>
+          </div>
+        `;
+        itContent.appendChild(card);
+      });
+    }
+
+    // Export (html2canvas + jsPDF)
+    exportBtn.addEventListener('click', ()=> exportPDF());
+    itExport.addEventListener('click', ()=> exportElementAsImage(itContent));
+
+    async function exportPDF(){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'px', format: [1200,700] });
+      const node = document.querySelector('.map-card');
+      if(!node) return;
+      const canvas = await html2canvas(node, { scale:2, useCORS:true });
+      const img = canvas.toDataURL('image/png');
+      doc.addImage(img, 'PNG', 20,20,1160,640);
+      doc.save('mi-plan-odisea.pdf');
+      toast('PDF descargado');
+    }
+
+    async function exportElementAsImage(el){
+      const node = el;
+      const canvas = await html2canvas(node, { scale:2, useCORS:true });
+      const link = document.createElement('a');
+      link.download = 'itinerario.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      toast('Imagen descargada');
+    }
+
+    // Share: create hash link
+    copyShare.addEventListener('click', ()=>{
+      try {
+        const json = JSON.stringify(plan);
+        const encoded = btoa(encodeURIComponent(json));
+        const url = location.origin + location.pathname + '#plan=' + encoded;
+        navigator.clipboard.writeText(url).then(()=> toast('Enlace copiado al portapapeles'));
+      } catch(e){ toast('No se pudo crear enlace'); }
+    });
+
+    // Run evaluation: generate a simple evaluation summarizing progress
+    runEval.addEventListener('click', ()=> runEvaluation('manual'));
+    toggleAutoEval.addEventListener('click', ()=>{
+      autoEval = !autoEval;
+      toggleAutoEval.textContent = autoEval ? 'Auto: On' : 'Auto: Off';
+      if(autoEval) startAutoEval(); else stopAutoEval();
+    });
+
+    function runEvaluation(source='auto'){
+      const completed = plan.destinations.filter(d=>d.title && d.title.trim().length>0).length;
+      const feedbackCount = plan.destinations.reduce((s,d)=>s + (d.feedback?d.feedback.length:0),0);
+      const score = Math.round((completed/3)*100);
+      const evalItem = { id: uid('eval'), date: new Date().toISOString(), score, completed, feedbackCount, source };
+      plan.evaluations = plan.evaluations || [];
+      plan.evaluations.push(evalItem);
+      saveLocal();
+      toast('Evaluación ejecutada — puntaje: ' + score + '%');
+    }
+
+    function startAutoEval(){
+      if(autoEvalInterval) clearInterval(autoEvalInterval);
+      autoEvalInterval = setInterval(()=> runEvaluation('auto'), 60000); // 60s for demo
+    }
+    function stopAutoEval(){ if(autoEvalInterval){ clearInterval(autoEvalInterval); autoEvalInterval = null; } }
+
+    // Simple Auth (WebAuthn demo)
+    authBtn.addEventListener('click', async ()=>{
+      if(!window.PublicKeyCredential){
+        // fallback simulated fingerprint
+        const ok = confirm('Tu navegador no soporta WebAuthn. ¿Usar autenticación rápida (simulada) localmente?');
+        if(ok){ plan.user.name = prompt('Nombre de usuario para demo:', plan.user.name||'Empleado') || plan.user.name; saveLocal(); toast('Autenticación simulada completada'); }
+        return;
+      }
+
+      // If no credential stored, register
+      if(!plan.user.webauthn || !plan.user.webauthn.credId){
+        // Demo-only: create attestation and store id
+        try {
+          const challenge = new Uint8Array(32);
+          window.crypto.getRandomValues(challenge);
+          const publicKey = {
+            challenge,
+            rp: { name: "Mi Plan Odisea (demo)" },
+            user: { id: Uint8Array.from(String(Date.now()), c=>c.charCodeAt(0)), name: plan.user.name || 'empleado@demo', displayName: plan.user.name || 'Empleado Demo' },
+            pubKeyCredParams: [{ alg: -7, type: "public-key" }],
+            timeout: 60000,
+            attestation: "direct"
+          };
+          const cred = await navigator.credentials.create({ publicKey });
+          if(cred){
+            const rawId = new Uint8Array(cred.rawId);
+            plan.user.webauthn = {
+              credId: Array.from(rawId),
+              registeredAt: new Date().toISOString()
+            };
+            plan.user.name = prompt('Nombre para mostrar en tu cuenta (demo):', plan.user.name||'Empleado Demo') || plan.user.name;
+            saveLocal();
+            toast('Registro de huella (demo) completado');
+          }
+        } catch(err){ console.error(err); toast('Registro WebAuthn falló (demo)'); }
+        return;
+      }
+
+      // Try login (get)
+      try {
+        const allowed = [{ id: new Uint8Array(plan.user.webauthn.credId), type:'public-key' }];
+        const assertion = await navigator.credentials.get({ publicKey: { challenge: window.crypto.getRandomValues(new Uint8Array(32)), allowCredentials: allowed, timeout:60000 } });
+        if(assertion){
+          toast('Autenticación por huella (demo) exitosa');
+          plan.user.name = prompt('Confirma nombre de usuario para sesión:', plan.user.name||'Empleado') || plan.user.name;
+          saveLocal();
+        }
+      } catch(err){ console.error(err); toast('Autenticación falló o fue cancelada'); }
+    });
+
+    // Reset demo
+    resetBtn.addEventListener('click', ()=>{
+      if(!confirm('¿Resetear el plan y datos locales?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      plan = {
+        user: { name: 'Anónimo', id: null, webauthn: null },
+        destinations: [
+          { id: 'short', type: 'short', title: '', description:'', backpack: [], obstacles: [], feedback: [], status: 'active', targetDate: '' },
+          { id: 'mid', type: 'mid', title: '', description:'', backpack: [], obstacles: [], feedback: [], status: 'active', targetDate: '' },
+          { id: 'long', type: 'long', title: '', description:'', backpack: [], obstacles: [], feedback: [], status: 'active', targetDate: '' }
+        ],
+        evaluations: []
+      };
+      saveLocal();
+      toast('Datos reseteados');
+    });
+
+    // Save button
+    saveBtn.addEventListener('click', ()=> { saveLocal(); toast('Guardado localmente'); });
+
+    // Pin click handlers (open respective modal)
+    document.querySelectorAll('.pin').forEach(pin=>{
+      pin.addEventListener('click', ()=> {
+        const t = pin.getAttribute('data-type');
+        openModal(t);
+      });
+      pin.addEventListener('keydown', (e)=> { if(e.key === 'Enter') pin.click(); });
+    });
+
+    // Load initial & start
+    loadFromHashOrStorage();
+    renderAll();
+    if(autoEval) startAutoEval();
+
+    // Attach renderAll to saveLocal triggers
+    // Make sure saving after edits updates UI
+    // Close modals on outside click
+    modalBack.addEventListener('click', (e)=> { if(e.target === modalBack) closeModal(); });
+    itModalBack.addEventListener('click', (e)=> { if(e.target === itModalBack) { itModalBack.style.display='none'; itModalBack.setAttribute('aria-hidden','true'); } });
+
+    // Show current plan evaluations in console for debug
+    window.miPlanOdisea = { getPlan: ()=>plan, save: saveLocal, runEval };
+
+    // import hash on load
+    // (handled earlier) re-render dest cards upon local changes
+    function periodicRender(){ renderAll(); } // placeholder
+    setInterval(periodicRender, 800);
+
+    // Quick accessibility: keyboard 'S' to save
+    document.addEventListener('keydown', (e)=> { if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); saveLocal(); toast('Guardado'); } });
+
+    // initial render
+    renderAll();
+
+  })();
+  </script>
+</body>
+</html>
